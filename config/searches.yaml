@@ -1,0 +1,89 @@
+# Upwork MCP job searches, written against the real `find_jobs` schema.
+#
+# Notes from the live tool contract:
+#   - `query` is a single string, not a keyword list. One query per search.
+#   - `limit` is capped at 10 per page. Paginate with `cursor` from pageInfo.endCursor,
+#     and only while pageInfo.hasNextPage is true.
+#   - There is NO date/created_after filter. Use sort: recency and stop paginating once
+#     results fall outside the freshness window.
+#   - `verified_payment_only`, `proposals_max`, and `client_hires_min` are server-side,
+#     so those hard excludes cost zero tokens. Prefer them over SQL filtering.
+#   - Search results do NOT include client preferred qualifications, total_hired, or
+#     invites_sent. Use action: get on a job before assuming it is still open.
+
+# `priority` is a RANK, not a count. 1 = highest. Every enabled search runs every day.
+# It is only a tie-breaker: when more jobs clear the score threshold than
+# settings.max_proposals_per_day allows, lower priority numbers win at equal score.
+# To limit how many jobs a search fetches, use `limit` (per page) and `max_pages`.
+#
+# DAILY BUDGET: per-search `limit` values below sum to 30 jobs fetched per run.
+# Weighted by priority — agent and automation searches get the most slots, voice the
+# fewest. settings.yaml `daily_job_cap` enforces the same 30 as a hard stop.
+
+defaults:
+  verified_payment_only: true    # mirrors the hard exclude in preferences.yaml
+  sort: recency                  # freshness matters more than relevance on Upwork
+  limit: 4                       # per-search default; API maximum is 10
+  max_pages: 1                   # one page per search — see daily_job_cap below
+  proposals_max: 30              # competition ceiling; above this the shortlist is formed
+
+searches:
+  # ---- PRIMARY: AI agents ----
+  - name: ai_agents
+    enabled: true
+    limit: 5
+    query: "AI agent"
+    priority: 1
+
+  - name: mcp
+    enabled: true
+    limit: 2
+    query: "MCP server Model Context Protocol"
+    priority: 1
+    notes: >
+      Low volume, very high fit, almost no competition. Worth running daily even when it
+      returns nothing — the asymmetry is good and it costs one call.
+
+  - name: ai_coding_workflows
+    enabled: true
+    limit: 5
+    query: "Claude Code AI coding assistant workflow"
+    priority: 1
+    notes: Emerging category. Expect noise; watch its score distribution before trusting it.
+
+  # ---- PRIMARY: automation ----
+  - name: n8n
+    enabled: true
+    limit: 5
+    query: "n8n"
+    priority: 1
+
+  - name: make_automation
+    enabled: true
+    limit: 4
+    query: "Make.com automation"
+    priority: 1
+
+  - name: ai_automation
+    enabled: true
+    limit: 4
+    query: "AI automation workflow"
+    priority: 2
+    notes: Broadest search. Most likely to pull noise — the client filter does the work.
+
+  # ---- LLM integration ----
+  - name: llm_integration
+    enabled: true
+    limit: 3
+    query: "Claude API OpenAI API integration"
+    priority: 2
+
+  # ---- SECONDARY: voice ----
+  - name: voice_agents
+    enabled: true
+    limit: 2
+    query: "voice agent Vapi Retell"
+    priority: 3
+    notes: >
+      Real capability but no longer the headline. Kept at lower priority so it competes
+      for the daily proposal cap rather than dominating it.

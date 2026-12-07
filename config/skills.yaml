@@ -1,0 +1,130 @@
+# Skill tiers. Drives search keyword generation and part of the job score.
+# `weight` scales the relevance component. Groups are ordered by strategic priority:
+# AI agents and automation are the positioning; voice is a capability, not the headline.
+
+core:
+  groups:
+    ai_agents:                 # PRIMARY positioning
+      weight: 1.0
+      skills:
+        - AI agent development
+        - agentic workflows
+        - tool calling / function calling
+        - multi-step agent loops
+        - MCP servers
+        - Model Context Protocol
+        - Claude Code
+        - AI coding workflows
+        - agent evals
+        - structured outputs
+
+    ai_automation:             # PRIMARY positioning
+      weight: 1.0
+      skills:
+        - n8n
+        - Make.com
+        - Zapier
+        - webhook orchestration
+        - workflow design
+        - business process automation
+
+    llm_integration:
+      weight: 0.95
+      skills:
+        - Claude API
+        - OpenAI API
+        - Gemini API
+        - prompt engineering
+        - LLM cost optimization
+        - document and email processing with an LLM
+
+    integrations:
+      weight: 0.85
+      skills:
+        - API integration
+        - Airtable
+        - Google Sheets
+        - HubSpot
+        - GoHighLevel
+        - Cal.com
+        - Calendly
+        - Slack
+
+    voice_agents:              # SECONDARY — real capability, not the headline
+      weight: 0.7
+      skills:
+        - Vapi
+        - Retell AI
+        - LiveKit Agents
+        - inbound call answering / appointment booking
+        - outbound lead calling
+        - qualification and intake
+        - voice flows in n8n / Make
+
+    backend:
+      weight: 0.7
+      skills:
+        - Python
+        - FastAPI
+        - Postgres
+        - Supabase
+        - task queues
+
+secondary:       # competent, will take if it pays, won't seek out
+  weight: 0.5
+  skills:
+    - chat widgets
+    - Next.js / React front-ends for AI apps
+    - web scraping
+    - data pipelines
+    - Slack bots
+    - Discord bots
+    - Docker / VPS deployment
+    - CI pipelines
+    - desktop applications
+
+learning:        # will take at a discount for portfolio value
+  weight: 0.4
+  skills:
+    # Not yet evidenced — see context/profile.md. Searchable, but never claim experience.
+    - RAG / vector databases (pgvector, Qdrant, Pinecone)
+    - text-to-SQL
+    - reranking and hybrid search
+
+exclude:         # hard block. Job never reaches the scorer.
+  domains:
+    # Healthcare is matched on compliance signals, not on the word "medical".
+    # A booking voice agent for a dental clinic is ordinary automation work and
+    # squarely in the niche; only regulated data handling is out of scope.
+    # Soft-penalised healthcare mentions live under health_adjacent below.
+    - HIPAA
+    - PHI
+    - protected health information
+    - patient records
+    - EHR
+    - EMR
+    - medical billing
+    - clinical trial
+    - legal / law
+    - regulated fintech
+    - compliance-heavy
+    - crypto
+    - trading bots
+    - blockchain / web3
+    - gambling
+    - betting / casino
+    - adult / NSFW
+    - MLM
+    - cold outreach spam
+    - scraped list emailing
+
+  work_types:
+    - WordPress
+    - Shopify
+    - web design
+    - data entry
+    - virtual assistant
+    - data annotation
+    - ML research requiring publications
+    - full-time employment
+    - on-site

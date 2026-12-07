@@ -1,0 +1,84 @@
+# ---------------------------------------------------------------------------
+# This compose file is for the standalone case: agent + a plain Postgres, no
+# Supabase Studio/Auth/Storage. If you instead run the official self-hosted
+# Supabase stack (github.com/supabase/supabase, docker/docker-compose.yml) on
+# this host, DELETE the `postgres` service below and point DATABASE_URL in
+# .env at Supabase's `db` container instead. To reach it, put this agent
+# service on the same external network Supabase's compose creates:
+#
+#   docker network create supabase_network_<project-dir-name>   # or inspect
+#   docker network ls | grep supabase                            # the exact name
+#
+# then add `networks: [supabase_network_<name>]` to the agent service and
+# `external: true` under a top-level `networks:` block here, and set
+# DATABASE_URL=postgresql://postgres:<pw>@supabase-db:5432/postgres
+# (service name from Supabase's own compose file, not `postgres`).
+# ---------------------------------------------------------------------------
+
+# Two shapes of workload here, which is why there are two services off the same
+# image:
+#
+#   `agent`  — the nightly batch run. No scheduler container: cron on the host
+#              triggers it, one run, one exit. Host crontab (`crontab -e`):
+#
+#                CRON_TZ=Europe/Zurich
+#                45 6 * * * cd /opt/upwork-agent && docker compose run --rm agent daily >> /var/log/upwork-agent.log 2>&1
+#
+#   `bot`    — a long-lived daemon, and not optional. The Accept / Decline / Edit
+#              buttons under each draft are Telegram callbacks, and nothing
+#              receives them unless this is polling. Without it the digest still
+#              arrives and the buttons do nothing at all.
+#
+# See docs/deploy-vps.md for the full setup.
+
+# The Dockerfile COPYs config/, prompts/ and context/ so the image stands alone, but
+# both services bind-mount them read-only over the top. Without that they are frozen at
+# build time: editing config/settings.yaml or a prompt on the host changes nothing until
+# `docker compose build`, which is a silent no-op failure — the run succeeds, using the
+# old values. AGENTS.md rule 3 wants prompts tunable without a redeploy; this is what
+# makes that true in a container. Read-only, because nothing should write to them.
+x-tunables: &tunables
+  - ./config:/app/config:ro
+  - ./prompts:/app/prompts:ro
+  - ./context:/app/context:ro
+
+services:
+  agent:
+    build: .
+    env_file: .env
+    volumes: *tunables
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"   # batch job — one run, one exit, cron triggers the next
+
+  bot:
+    build: .
+    env_file: .env
+    command: ["bot"]
+    volumes: *tunables
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Long-polls Telegram, so it must come back after a crash or a host reboot.
+    # A dead bot is silent: the digest still sends, taps just vanish.
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    env_file: .env
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

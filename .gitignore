@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+build/
+dist/
+*.egg-info/
+
+# uv / venv
+.venv/
+
+# secrets — real values only ever live in .env, never .env.example
+.env
+.env.*
+!.env.example
+
+# macOS
+.DS_Store
+
+# local runtime data (e.g. sqlite caches, downloaded artifacts)
+data/
+.venv/

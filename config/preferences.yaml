@@ -1,0 +1,78 @@
+# Judgment criteria that aren't API filters.
+# Two tiers: hard_excludes drop in SQL before any LLM call (free, deterministic);
+# soft_penalties reach the scorer and adjust the score.
+
+rate:
+  hourly_min: 50              # HARD exclude below this
+  hourly_target: 60           # soft penalty between min and target
+  fixed_min: 500              # HARD exclude below this
+  allow_unspecified_budget: true    # many good jobs omit budget — score cautiously, don't drop
+  never_undercut: true        # bid the real rate; rate history is visible to future clients
+
+bootstrap:
+  # Job Success Score and reviews gate everything on Upwork, and there are none yet.
+  # Temporarily lower the floor to land the first contracts, then switch this off.
+  enabled: true
+  hourly_floor: 30            # replaces rate.hourly_min while active
+  fixed_floor: 350
+  disable_after_contracts: 5
+  contracts_won: 0            # increment manually as contracts land
+  prioritize:                 # weight these above rate while bootstrapping
+    - small_scope
+    - clear_brief
+    - responsive_client
+
+engagement:
+  preferred:                  # scored up
+    - short_fixed
+    - long_term_hourly
+    - audit_consult
+  neutral:
+    - retainer
+
+client:
+  require_payment_verified: true    # HARD exclude
+  min_lifetime_spend: 1000          # HARD exclude
+  min_rating: 4.0                   # soft penalty below
+  new_account_policy: penalize      # zero-history clients score down, not out
+
+availability:
+  timezone: Europe/Berlin
+  languages: [English, German]
+  windows:                    # local time
+    mon_fri: ["09:00-17:00", "18:00-21:00"]
+    sat_sun: []
+  notes: >
+    Example schedule. Proposals may state live overlap when a posting asks for it.
+  penalize_if_requires_overlap_outside_windows: -3
+
+hard_excludes:                # dropped in SQL, never reach the LLM
+  - payment_unverified
+  - below_rate_floor
+  - below_client_min_spend
+  - skills_exclude_match      # any term in skills.yaml `exclude`
+  - keywords:
+      - "unpaid test"
+      - "test task"
+      - "sample work required"
+      - "free trial task"
+
+soft_penalties:               # reach the scorer, weighted down
+  equity_or_revshare_only: -4
+  mandatory_time_tracker: -2
+  high_applicant_count:
+    threshold: 30
+    penalty: -2
+  stale_posting:
+    max_hours_since_posted: 24
+    penalty: -2
+  below_hourly_target: -1
+  client_rating_below_min: -2
+  client_no_history: -2
+  # Healthcare-adjacent but not obviously regulated. A booking agent for a dental
+  # clinic is ordinary automation work; the hard exclude in skills.yaml only fires
+  # on real compliance signals (HIPAA, PHI, patient records, EHR). This flags the
+  # rest for the scorer instead of dropping them.
+  health_adjacent:
+    penalty: -2
+    terms: [healthcare, medical, clinic, dental, patient, therapist, med spa]

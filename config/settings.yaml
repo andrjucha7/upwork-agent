@@ -1,0 +1,38 @@
+run:
+  daily_job_cap: 30           # hard stop on jobs fetched per run, across all searches
+  score_threshold: 6          # generate a proposal at or above this
+  max_proposals_per_day: 10   # target is 6-15/day depending on what Upwork has open
+  fetch_detail_for_scores_above: 5   # save tool calls on obvious rejects
+  dry_run_default: false
+
+models:
+  scoring: claude-haiku-4-5
+  profile_analyzer: claude-haiku-4-5
+  proposal: claude-opus-5
+  scoring_batch_size: 10      # jobs per scoring call
+
+connects:
+  # Balance is managed manually on upwork.com — the agent only records what a proposal
+  # would cost, so the digest can show a running total and warn before you run dry.
+  track_only: true
+  cost_per_connect_usd: 0.15
+  warn_monthly_spend_above_usd: 200
+
+submission:
+  # The kill switch for the one write this agent performs. With this false, tapping
+  # Accept in Telegram refuses and explains; nothing reaches Upwork. Turn it on only
+  # once you have watched a real digest and are happy with the drafts and the bids.
+  enabled: false
+  # Accept submits in one tap with no second confirmation, so these caps are the only
+  # thing standing between a mis-tap and a spent balance. Both are checked before the
+  # create call, against what was actually submitted today.
+  max_per_day: 10
+  max_connects_per_day: 60
+
+digest:
+  channel: telegram
+  send_at: "07:00"            # local time, after the daily run
+  include_draft_inline: true  # fenced code block, copy-pastes cleanly on mobile
+  max_jobs: 15
+
+rubric_version: 1
